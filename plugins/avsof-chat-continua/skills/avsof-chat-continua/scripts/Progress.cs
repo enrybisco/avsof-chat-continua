@@ -18,7 +18,6 @@ using System.Windows.Threading;
 
 public sealed class Barra : Window {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll", EntryPoint="GetAsyncKeyState")] static extern short MouseButtonState(int button);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr w);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h,int index);
@@ -32,7 +31,6 @@ public sealed class Barra : Window {
     IntPtr host;
     readonly IntPtr handle;
     readonly DispatcherTimer timer = new DispatcherTimer();
-    readonly DispatcherTimer clicEsterno = new DispatcherTimer();
     readonly StackPanel lista = new StackPanel();
     readonly HashSet<string> dettagli = new HashSet<string>();
     readonly Border fondo = new Border();
@@ -190,18 +188,26 @@ public sealed class Barra : Window {
         }
         return parte;
     }
-    void Cambia() {aperta=!aperta;Disegna();Aggiorna();}
-    void VerificaEsterno() {
-        if(!aperta||!IsVisible)return;
-        // Only the primary mouse button while expanded. Do not intercept input.
-        if(GetForegroundWindow()!=host || (!IsMouseOver && (MouseButtonState(SystemParameters.SwapButtons?2:1)&0x8000)!=0))
-            Cambia();
+    bool InPrimoPiano() {
+        var current=GetForegroundWindow();
+        return current==host||current==handle;
+    }
+    void Cambia() {
+        aperta=!aperta;
+        Disegna();
+        if(aperta&&IsVisible&&!IsActive)Activate();
+        else if(!aperta&&IsActive)Hide();
+        Aggiorna();
+    }
+    void Ripiega() {
+        if(!aperta)return;
+        aperta=false;
+        Disegna();
     }
     void Disegna() {
         if(!aperta||fase>=storia.Length)fase=-1;
         righe=fase<0?correnti:storia[fase].Select((s,i)=>new Riga{id=correnti[i].id,title=correnti[i].title,status=s,
             evidence=s==correnti[i].status?correnti[i].evidence:null}).ToArray();
-        clicEsterno.IsEnabled=aperta;
         var prima=lista.Children.Count>0?lista.Children[0] as ScrollViewer:null;
         var posizione=prima==null?-1:prima.VerticalOffset;
         lista.Children.Clear();
@@ -283,13 +289,13 @@ public sealed class Barra : Window {
         if(ultimo==testo)return;
         try{File.WriteAllText(status,testo);ultimo=testo;}catch(IOException){}
     }
-    void Sospendi(string motivo) {if(IsVisible)Hide();if(aperta){aperta=false;Disegna();}Nota(motivo);}
+    void Sospendi(string motivo) {Ripiega();if(IsVisible)Hide();Nota(motivo);}
     void Aggiorna() {
         try {
             uint id; GetWindowThreadProcessId(host,out id);
             if(!IsWindow(host)||id!=proprietario||!File.Exists(file)){Close();return;}
             IntPtr fore=GetForegroundWindow();
-            if(fore!=host && fore!=IntPtr.Zero){
+            if(fore!=host && fore!=handle && fore!=IntPtr.Zero){
                 uint other; GetWindowThreadProcessId(fore,out other);
                 if(other==proprietario){
                     if(IsVisible)Hide();
@@ -317,7 +323,7 @@ public sealed class Barra : Window {
                 correnti=nuovi;lettura=stamp;Disegna();
             }
             if(!aperta&&!righe.Any(r=>r.status=="active")&&(DateTime.UtcNow-lettura).TotalSeconds>35){Close();return;}
-            if(GetForegroundWindow()!=host||IsIconic(host)){Sospendi("inactive window");return;}
+            if(!InPrimoPiano()||IsIconic(host)){Sospendi("inactive window");return;}
             if(editor==null&&!Trova()){Sospendi("chat not visible");return;}
             if(identita.Current.Name!=title||pannello.Current.IsOffscreen||editor.Current.IsOffscreen){
                 pannello=editor=null;Sospendi("different chat");return;
@@ -335,7 +341,7 @@ public sealed class Barra : Window {
             }
             int left=(int)Math.Round(areaBarra.Left-7*k),top=(int)Math.Round(areaBarra.Bottom-altezza*k);
             int width=(int)Math.Round(areaBarra.Width+14*k),height=(int)Math.Round(altezza*k);
-            if(GetForegroundWindow()!=host){Sospendi("inactive window");return;}
+            if(!InPrimoPiano()){Sospendi("inactive window");return;}
             if(!IsVisible||left!=sx||top!=sy||width!=dx||height!=dy){
                 if(!IsVisible)Show();
                 if(SetWindowPos(handle,IntPtr.Zero,left,top,width,height,0x0010|0x0040)){
@@ -374,18 +380,18 @@ public sealed class Barra : Window {
             try{Process.Start(new ProcessStartInfo("https://avsof.com/"){UseShellExecute=true});}
             catch(System.ComponentModel.Win32Exception){Nota("browser unavailable");}
         });
+        credito.ToolTip="https://avsof.com/";
         credito.VerticalAlignment=VerticalAlignment.Bottom;credito.HorizontalAlignment=HorizontalAlignment.Right;
         credito.Height=14;credito.Margin=new Thickness(0,0,17,8);
         superficie.Children.Add(credito);Content=superficie;
         var interop=new WindowInteropHelper(this);
         if(h!=IntPtr.Zero)interop.Owner=h;
         handle=interop.EnsureHandle();
-        SetWindowLong(handle,-20,GetWindowLong(handle,-20)|0x08000000|0x80);
+        SetWindowLong(handle,-20,GetWindowLong(handle,-20)|0x80);
         timer.Interval=TimeSpan.FromMilliseconds(350);
-        clicEsterno.Interval=TimeSpan.FromMilliseconds(25);
-        clicEsterno.Tick+=(o,e)=>VerificaEsterno();
+        Deactivated+=(o,e)=>Ripiega();
         timer.Tick+=(o,e)=>Aggiorna();
-        Closed+=(o,e)=>{timer.Stop();clicEsterno.Stop();Nota("closed");Dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);};
+        Closed+=(o,e)=>{timer.Stop();Nota("closed");Dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);};
         timer.Start();
     }
     [STAThread] public static void Main() {

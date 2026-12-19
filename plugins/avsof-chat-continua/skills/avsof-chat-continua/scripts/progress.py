@@ -58,7 +58,7 @@ def update(prima, modifiche, checklist=None):
     return list(righe.values())
 
 
-def esegui(directory, action, checklist=None, chat_title=None):
+def esegui(directory, action, checklist=None):
     radice = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve() / "visualizations"
     base = Path(directory).resolve(strict=True)
     chat = str(UUID(os.environ["CODEX_THREAD_ID"]))
@@ -79,8 +79,7 @@ def esegui(directory, action, checklist=None, chat_title=None):
         exe = Path(__file__).with_name("AvsofChat.exe")
         if exe.is_symlink() or not exe.is_file():
             raise ValueError("Build the local Windows component first")
-        env = dict(os.environ, AVSOF_CHAT_TITLE=checklist, AVSOF_VIEW=str(file),
-                   AVSOF_LANGUAGE="en")
+        env = dict(os.environ, AVSOF_CHAT_TITLE=checklist, AVSOF_VIEW=str(file))
         p = subprocess.Popen([str(exe)], env=env, cwd=exe.parent, stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print("Launch requested", p.pid)
@@ -116,8 +115,6 @@ def esegui(directory, action, checklist=None, chat_title=None):
     finally:
         tmp.unlink(missing_ok=True)
     print(file.as_posix(), len(nuove), "steps,", sum(r["status"] == "done" for r in nuove), "completed")
-    if chat_title and os.name == "nt" and any(v["status"] == "active" for v in nuove):
-        esegui(directory, "live", chat_title)
 
 
 if __name__ == "__main__":
@@ -126,5 +123,4 @@ if __name__ == "__main__":
     parser.add_argument("directory")
     parser.add_argument("action", choices=["update", "read", "live"])
     parser.add_argument("checklist", nargs="?")
-    parser.add_argument("--chat-title")
     esegui(**vars(parser.parse_args()))
