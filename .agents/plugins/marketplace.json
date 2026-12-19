@@ -1,0 +1,10 @@
+{
+  "name": "avsof",
+  "interface": {"displayName": "AVSOF"},
+  "plugins": [{
+    "name": "avsof-chat-continua",
+    "source": {"source": "local", "path": "./plugins/avsof-chat-continua"},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": "Productivity"
+  }]
+}
