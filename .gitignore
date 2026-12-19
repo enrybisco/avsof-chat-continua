@@ -1,0 +1,10 @@
+*.exe
+*.dll
+*.pdb
+*.tmp
+*.live
+*.zip
+*.pyc
+__pycache__/
+chat-continua.html
+.runtime/
