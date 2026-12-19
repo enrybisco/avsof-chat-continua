@@ -1,0 +1,123 @@
+<section id="avsof-punti" aria-label="Task progress">
+  <div id="avsof-conta" aria-live="polite"></div>
+  <ol id="avsof-elenco"></ol>
+  <div id="avsof-storico" hidden>
+    <button id="avsof-fase" type="button" class="btn btn-ghost">Review steps</button>
+    <span id="avsof-ritorno" hidden><button id="avsof-ora" type="button" class="btn btn-ghost">Current status</button></span>
+  </div>
+</section>
+<style>
+#avsof-punti {
+  --testo:color-mix(in srgb,var(--foreground) 70%,var(--background));
+  --verde:color-mix(in srgb,var(--green) 82%,var(--foreground));
+  --azzurro:light-dark(color-mix(in srgb,var(--blue) 55%,var(--foreground)),color-mix(in srgb,var(--blue) 68%,var(--foreground)));
+  --ambra:color-mix(in srgb,var(--orange) 84%,var(--foreground));
+  font-size:max(15px, .94 * var(--font-size-base)); color:var(--testo); line-height:1.4;
+}
+#avsof-conta {font-size:.91em;font-weight:500;letter-spacing:.01em;margin:0 6rem .5em .35em;font-variant-numeric:tabular-nums}
+#avsof-elenco {list-style:none;padding:0;margin:0}
+#avsof-elenco li {list-style:none;padding:0;margin:0}
+#avsof-elenco summary {
+  display:grid;grid-template-columns:22px minmax(0,1fr) 12px;gap:8px;
+  align-items:center;padding:4px 9px;min-height:32px;list-style:none;
+  border-radius:7px;overflow-wrap:anywhere;transition:background .16s ease;
+}
+#avsof-elenco summary::-webkit-details-marker {display:none}
+#avsof-elenco summary:hover, #avsof-elenco details[open] summary {
+  background:color-mix(in srgb,var(--foreground) 5%,transparent);color:var(--foreground);
+}
+#avsof-elenco summary::after {
+  content:"";justify-self:center;width:5px;height:5px;border-right:1.3px solid;
+  border-bottom:1.3px solid;transform:rotate(-45deg);opacity:.66;transition:transform .18s ease;
+}
+#avsof-elenco details[open] summary::after {transform:rotate(45deg)}
+#avsof-elenco .riscontro {padding:2px 21px 8px 31px;overflow-wrap:anywhere;color:var(--testo);font-size:.93em}
+#avsof-elenco .punto {
+  display:grid;place-items:center;position:relative;box-sizing:border-box;
+  width:12px;height:12px;justify-self:center;border-radius:50%;
+  background:radial-gradient(circle at 32% 20%,color-mix(in srgb,var(--tinta) 68%,light-dark(var(--background),var(--foreground))),var(--tinta) 56%,color-mix(in srgb,var(--tinta) 80%,light-dark(var(--foreground),var(--background))));
+  box-shadow:inset 1px 1px 2px rgb(255 255 255/.58), inset -1px -1px 2px rgb(0 13 27/.38), 0 1px 0 color-mix(in srgb,var(--tinta) 55%,black), 1px 3px 4px rgb(0 3 9/.64), 0 0 7px color-mix(in srgb,var(--tinta) 24%,transparent);
+  transition:transform .18s ease;
+}
+#avsof-elenco summary:hover .punto {transform:scale(1.09)}
+#avsof-elenco .done {--tinta:var(--verde)}
+#avsof-elenco .done .punto::after {
+  content:"";width:6px;height:3px;border-left:2px solid var(--background);
+  border-bottom:2px solid var(--background);transform:translateY(-.6px) rotate(-45deg);
+}
+#avsof-elenco .active {--tinta:var(--azzurro);color:var(--foreground)}
+#avsof-elenco .active details summary {
+  color:var(--background);background:var(--azzurro);font-weight:600;
+  padding-block:6px;margin-block:3px;grid-template-columns:22px minmax(0,1fr) auto 12px;
+  --tinta:var(--background);transition:none;
+}
+#avsof-elenco .active .punto {width:12px;height:12px}
+#avsof-elenco .fase {font-variant-numeric:tabular-nums;font-weight:600;font-size:.86em;white-space:nowrap}
+#avsof-elenco .active .punto::before {
+  content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;
+  border-top-color:var(--tinta);border-right-color:var(--tinta);animation:avsof-respiro 1.65s linear infinite;
+}
+#avsof-elenco .pending .punto {background:transparent;box-shadow:none;border:1.4px solid color-mix(in srgb,var(--foreground) 60%,var(--background))}
+#avsof-elenco .blocked {--tinta:var(--ambra)}
+#avsof-elenco .blocked .punto::after {
+  content:"";width:2px;height:3px;border-inline:1px solid var(--background);
+}
+@keyframes avsof-respiro {to{transform:rotate(360deg)}}
+@media(pointer:coarse){#avsof-elenco summary {min-height:44px}}
+@media(prefers-reduced-motion:reduce){#avsof-elenco .active .punto::before{animation:none} #avsof-elenco summary,#avsof-elenco summary::after,#avsof-elenco .punto {transition:none}}
+</style>
+<script type="application/json" id="avsof-steps">[]</script>
+<script type="application/json" id="avsof-history">[]</script>
+<script>
+(() => {
+  const root = document.getElementById("avsof-punti");
+  const rows = JSON.parse(document.getElementById("avsof-steps").textContent);
+  const labels = {done:"Completed",active:"In progress",pending:"Pending",blocked:"Blocked"};
+  const list = root.querySelector("#avsof-elenco");
+  const history = JSON.parse(document.getElementById("avsof-history").textContent);
+  const next = root.querySelector("#avsof-fase");
+  const now = root.querySelector("#avsof-ora");
+  let page = -1;
+  function draw(index) {
+    page = index;
+    const past = page >= 0;
+    const state = past ? history[page] : rows.map(row => row.status);
+    const done = state.filter(s => s === "done").length;
+    root.querySelector("#avsof-conta").textContent = (past ? "Step " + (page + 1) + " of " + history.length + " · " : "") + done + " of " + state.length + " complete";
+    list.replaceChildren();
+    root.querySelector("#avsof-ritorno").hidden = !past;
+    next.textContent = !past ? "Review steps" : page === history.length - 1 ? "Back to first step" : "Next step";
+    for (const [i,status] of state.entries()) {
+    const r = rows[i];
+    const li = document.createElement("li");
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const dot = document.createElement("span");
+    const title = document.createElement("span");
+    const note = document.createElement("div");
+    li.className = status;
+    dot.className = "punto";
+    dot.setAttribute("aria-hidden", "true");
+    title.textContent = r.title;
+    summary.setAttribute("aria-label", labels[status] + ". " + r.title);
+    note.className = "riscontro";
+    note.textContent = labels[status] + (r.evidence && (!past || status === r.status) ? " · " + r.evidence : "");
+    summary.append(dot, title);
+    if (status === "active") {
+      const badge = document.createElement("span");
+      badge.className = "fase";
+      badge.textContent = past ? "At this step" : "In progress";
+      summary.append(badge);
+      li.setAttribute("aria-current","step");
+    }
+    details.append(summary, note);
+    li.append(details);
+    list.append(li);
+    }
+  }
+  root.querySelector("#avsof-storico").hidden = !history.length;
+  next.addEventListener("click", () => draw((page + 1) % history.length));
+  now.addEventListener("click", () => { draw(-1); next.focus(); });
+  draw(-1);
+})();
+</script>
