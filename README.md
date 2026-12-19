@@ -40,13 +40,13 @@ Set-Location ./skills/avsof-chat-continua
 ./scripts/build.ps1
 ```
 
-Ask Codex to use the live bar in the current chat. The helper uses Windows accessibility information to match the chat title and locate its input area in the foreground desktop window. It supports the main chat and side tabs when the host exposes the expected controls. The bar is a separate window attached to the host. It cannot reserve space inside the message stream. It may hide during prompts, when space is limited or after a desktop layout change.
+To opt in, ask Codex to open the live Windows bar in the current chat. Updating the checklist alone never opens the companion window. The helper uses Windows accessibility information to match the chat title and locate its input area in the foreground desktop window. It supports the main chat and side tabs when the host exposes the expected controls. The bar is a separate window attached to the host. It cannot reserve space inside the message stream. It may hide during prompts, when space is limited or after a desktop layout change.
 
 ## Local data and controls
 
 - Each update comes from the agent. The helper has no access to pending client messages. The expandable summary in a sent message is a snapshot.
 - The list stores short titles, states and evidence in the current thread's local visualization directory. Keep private details out of the list. The local helper does not upload the checklist.
-- While the list is expanded, the helper checks whether the primary mouse button is down outside it. Clicking **by AVSOF** opens the [AVSOF website](https://avsof.com/).
+- The expanded panel collapses when its window loses focus. Clicking **by AVSOF** opens the [AVSOF website](https://avsof.com/). The helper never polls the mouse or keyboard.
 - Close the bar with its close button. The helper also exits after inactivity. To stop using the plugin, disable it in Codex. It makes no changes to the desktop application's files.
 
 Built by [AVSOF](https://avsof.com/). This is an independent add-on.
