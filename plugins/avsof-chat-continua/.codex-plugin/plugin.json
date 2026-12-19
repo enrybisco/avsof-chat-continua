@@ -1,0 +1,23 @@
+{
+  "name": "avsof-chat-continua",
+  "version": "1.0.0",
+  "description": "Track follow-ups and evidence in a compact checklist, with an optional live Windows bar for Codex chats.",
+  "author": {"name": "AVSOF", "url": "https://avsof.com/"},
+  "homepage": "https://avsof.com/",
+  "repository": "https://github.com/enrybisco/avsof-chat-continua",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AVSOF Chat Continua",
+    "shortDescription": "Follow each step as you work",
+    "longDescription": "Keep completed steps, open requests and their evidence in one ordered list. Use the optional Windows bar in a matching Codex chat to follow progress while messages scroll.",
+    "developerName": "AVSOF",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://avsof.com/",
+    "defaultPrompt": ["Track the steps of this task and keep follow-up questions on the same list."],
+    "brandColor": "#226AFF",
+    "composerIcon": "./skills/avsof-chat-continua/assets/avsof.png",
+    "logo": "./skills/avsof-chat-continua/assets/avsof.png",
+    "screenshots": ["./screenshots/progress.png", "./screenshots/details.png"]
+  }
+}
