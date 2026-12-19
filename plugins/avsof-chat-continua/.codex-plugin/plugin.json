@@ -1,6 +1,6 @@
 {
   "name": "avsof-chat-continua",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Track follow-ups and evidence in a compact checklist, with an optional live Windows bar for Codex chats.",
   "author": {"name": "AVSOF", "url": "https://avsof.com/"},
   "homepage": "https://avsof.com/",
