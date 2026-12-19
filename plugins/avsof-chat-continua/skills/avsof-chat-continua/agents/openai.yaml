@@ -1,0 +1,4 @@
+interface:
+  display_name: "AVSOF Chat Continua"
+  short_description: "Keep progress, follow-ups and evidence together"
+  default_prompt: "Use $avsof-chat-continua to track this task and keep each follow-up on the same checklist."
